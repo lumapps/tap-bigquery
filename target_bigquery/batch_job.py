@@ -20,7 +20,6 @@ from multiprocessing.dummy import Process as _Thread
 from queue import Empty
 from typing import Any, cast
 
-import orjson
 from google.cloud import bigquery
 
 from target_bigquery.core import (
@@ -121,7 +120,7 @@ class BigQueryBatchJobSink(BaseBigQuerySink):
         return cast(type[BatchJobThreadWorker], Worker)
 
     def process_record(self, record: dict[str, Any], context: dict[str, Any]) -> None:
-        self.buffer.write(json_dumps(record, option=orjson.OPT_APPEND_NEWLINE))
+        self.buffer.write(json_dumps(record, append_newline=True))
 
     def process_batch(self, context: dict[str, Any]) -> None:
         self.buffer.close()
