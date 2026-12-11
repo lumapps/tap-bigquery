@@ -23,7 +23,7 @@ from multiprocessing.dummy import Process as _Thread
 from queue import Empty
 from typing import TYPE_CHECKING, Any, cast
 
-import orjson
+import meteorjson as orjson
 from google.cloud import bigquery, storage
 from google.cloud.storage.blob import BlobWriter
 

@@ -20,7 +20,7 @@ from multiprocessing.dummy import Process as _Thread
 from queue import Empty
 from typing import Any, cast
 
-import orjson
+import meteorjson as orjson
 from google.cloud import bigquery
 
 from target_bigquery.core import (

@@ -39,7 +39,7 @@ from textwrap import dedent, indent
 from types import SimpleNamespace
 from typing import IO, TYPE_CHECKING, Any, cast
 
-import orjson
+import meteorjson as orjson
 from google.api_core.exceptions import NotFound
 from google.cloud import bigquery, bigquery_storage_v1, storage
 from google.cloud.bigquery import SchemaField

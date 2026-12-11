@@ -1,14 +1,20 @@
 from __future__ import annotations
 
+import decimal
+import importlib.util
+
 import pytest
 import singer_sdk.typing as th
 from google.cloud.bigquery import SchemaField
 
+from target_bigquery import core
 from target_bigquery.core import (
     BigQueryTable,
     IngestionStrategy,
     SchemaTranslator,
     bigquery_type,
+    json_dumps,
+    orjson_json_module,
     transform_column_name,
 )
 from target_bigquery.proto_gen import proto_schema_factory_v2
@@ -773,3 +779,24 @@ def test_jit_compile_proto():
         == b"\x08\x01\x12\x04test\x19\x00\x00\x00\x00\x00\x00\xf0?"
         b" \x01*\n2020-01-012\n2020-01-01:\x0800:00:00"
     )
+
+
+def test_orjson_is_not_installed():
+    # orjson has unpatched critical vulnerabilities: no dependency may bring it back.
+    assert importlib.util.find_spec("orjson") is None
+
+
+def test_json_dumps_keeps_decimal_precision():
+    record = {
+        "amount": decimal.Decimal("1234567890.123456789012345678"),
+        "nan": decimal.Decimal("NaN"),
+    }
+    assert json_dumps(record) == b'{"amount":1234567890.123456789012345678,"nan":null}'
+
+
+def test_json_dumps_appends_newline():
+    assert json_dumps({"id": 1}, option=core.orjson.OPT_APPEND_NEWLINE) == b'{"id":1}\n'
+
+
+def test_json_module_loads():
+    assert orjson_json_module.loads(b'{"id":1,"tags":["a"]}') == {"id": 1, "tags": ["a"]}
