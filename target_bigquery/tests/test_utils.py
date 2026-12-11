@@ -1,20 +1,21 @@
 from __future__ import annotations
 
+import datetime
 import decimal
 import importlib.util
+import uuid
 
 import pytest
 import singer_sdk.typing as th
 from google.cloud.bigquery import SchemaField
 
-from target_bigquery import core
 from target_bigquery.core import (
     BigQueryTable,
     IngestionStrategy,
     SchemaTranslator,
     bigquery_type,
     json_dumps,
-    orjson_json_module,
+    json_module,
     transform_column_name,
 )
 from target_bigquery.proto_gen import proto_schema_factory_v2
@@ -794,9 +795,27 @@ def test_json_dumps_keeps_decimal_precision():
     assert json_dumps(record) == b'{"amount":1234567890.123456789012345678,"nan":null}'
 
 
+def test_json_dumps_is_compact_utf8_with_null_for_non_finite_floats():
+    record = {"name": "caf\u00e9", "tags": ["a", 1], "ratio": float("inf")}
+    assert json_dumps(record) == '{"name":"caf\u00e9","tags":["a",1],"ratio":null}'.encode()
+
+
+def test_json_dumps_serializes_dates_and_uuids_as_strings():
+    record = {
+        "at": datetime.datetime(2026, 12, 11, 10, 30, tzinfo=datetime.timezone.utc),
+        "day": datetime.date(2026, 12, 11),
+        "id": uuid.UUID("f81d4fae-7dec-11d0-a765-00a0c91e6bf6"),
+    }
+    assert json_dumps(record) == (
+        b'{"at":"2026-12-11T10:30:00+00:00","day":"2026-12-11",'
+        b'"id":"f81d4fae-7dec-11d0-a765-00a0c91e6bf6"}'
+    )
+
+
 def test_json_dumps_appends_newline():
-    assert json_dumps({"id": 1}, option=core.orjson.OPT_APPEND_NEWLINE) == b'{"id":1}\n'
+    assert json_dumps({"id": 1}, append_newline=True) == b'{"id":1}\n'
 
 
-def test_json_module_loads():
-    assert orjson_json_module.loads(b'{"id":1,"tags":["a"]}') == {"id": 1, "tags": ["a"]}
+def test_json_module_round_trip():
+    record = {"id": 1, "tags": ["a"]}
+    assert json_module.loads(json_module.dumps(record)) == record

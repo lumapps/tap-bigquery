@@ -28,7 +28,7 @@ from target_bigquery.core import (
     Denormalized,
     bigquery_client_factory,
     json_dumps,
-    orjson_json_module,
+    json_module,
 )
 
 
@@ -51,7 +51,7 @@ class StreamingInsertWorker(BaseWorker):
     def run(self) -> None:
         """Run the worker."""
         # A monkey patch since we can't override the default json encoder...
-        _http.json = orjson_json_module  # type: ignore[assignment]
+        _http.json = json_module  # type: ignore[assignment]
         client: bigquery.Client = bigquery_client_factory(self.credentials)
         while True:
             try:

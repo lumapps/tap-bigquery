@@ -21,7 +21,7 @@ dependencies = [
   "certifi>=2026.10.19",  # drops compromised eMudhra emSign roots
   "singer-sdk>=0.40.0,<0.55",
   "google-cloud-bigquery[bqstorage]>=3.25.0,<4",
-  "meteorjson>=3.13.0,<4",  # orjson fork: orjson has unpatched critical vulnerabilities
+  "simplejson>=3.19.0,<5",  # not orjson: it has unpatched critical vulnerabilities
   "tenacity>=8.0.1,<10",
   "grpcio-tools>=1.65.0,<2",
   "google-cloud-storage>=2.7.0,<4",
@@ -40,6 +40,7 @@ dev = [
   "pytest>=9.0,<10",
   "black>=26.0,<27",
   "mypy>=2.0,<3",
+  "types-simplejson>=3.19",
   "isort>=9.0,<10",
 ]
 

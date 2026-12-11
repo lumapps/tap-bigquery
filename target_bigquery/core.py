@@ -39,7 +39,7 @@ from textwrap import dedent, indent
 from types import SimpleNamespace
 from typing import IO, TYPE_CHECKING, Any, cast
 
-import meteorjson as orjson
+import simplejson
 from google.api_core.exceptions import NotFound
 from google.cloud import bigquery, bigquery_storage_v1, storage
 from google.cloud.bigquery import SchemaField
@@ -233,21 +233,26 @@ class BigQueryTable:
 
 
 def _json_default(obj: Any) -> Any:
-    """orjson fallback. The Singer SDK parses JSON floats as Decimal, which orjson does not
-    support. Emit them verbatim as JSON numbers to keep full precision; non-finite values
-    have no JSON representation and become null."""
-    if isinstance(obj, decimal.Decimal):
-        return orjson.Fragment(str(obj)) if obj.is_finite() else None
+    """Types that orjson serialized natively and simplejson does not."""
+    if isinstance(obj, (datetime.datetime, datetime.date, datetime.time)):
+        return obj.isoformat()
+    if isinstance(obj, uuid.UUID):
+        return str(obj)
     raise TypeError(f"Type is not JSON serializable: {type(obj).__name__}")
 
 
-def json_dumps(obj: Any, option: int | None = None) -> bytes:
-    """Serialize to JSON bytes with orjson, handling Decimal."""
-    return orjson.dumps(obj, default=_json_default, option=option)
+def json_dumps(obj: Any, append_newline: bool = False) -> bytes:
+    """Serialize to compact UTF-8 JSON bytes. The Singer SDK parses JSON floats as Decimal:
+    simplejson writes them verbatim to keep full precision. Non-finite values have no JSON
+    representation and become null."""
+    text = simplejson.dumps(
+        obj, default=_json_default, ignore_nan=True, separators=(",", ":"), ensure_ascii=False
+    )
+    return (text + "\n" if append_newline else text).encode("utf-8")
 
 
 # Drop-in replacement for the `json` module, used to patch google-cloud's HTTP layer.
-orjson_json_module = SimpleNamespace(dumps=json_dumps, loads=orjson.loads)
+json_module = SimpleNamespace(dumps=json_dumps, loads=json.loads)
 
 
 @dataclass
